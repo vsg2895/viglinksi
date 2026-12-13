@@ -3,27 +3,18 @@ import { Stars } from '@/components/CasinoCard'
 import type { SpecialOffer } from '@shared/types/specialOffer'
 
 /**
- * The bonus type whose cards carry a Claim button.
- *
- * WHY A TYPE AND NOT THE LINK. Claim used to appear on any offer that happened
- * to carry an affiliate URL, which made the card's primary action a property of
- * the data rather than an editorial decision: filing a bonus under "Free Spins"
- * or "Cashback" still produced a Claim button, because those offers have links
- * too. Claim now means one thing — this is a Special Offer — and whether the
- * offer has a link of its own no longer decides it.
- */
-export const CLAIMABLE_BONUS_CATEGORY = 'special-offers'
-
-/**
  * One offer on the listing pages, in the card vocabulary of
  * sites/viglinksi-redesign.html: whose it is, its name, the bonus in gold
  * italic serif, the stars, then the actions. No artwork — the design's offer
  * cells are text, and the offer page shows the banner whole.
  */
 export default function SpecialOfferCard({ offer }: { offer: SpecialOffer }) {
-  // Claim is a property of the bonus TYPE, not of whether a link happens
-  // to be filled in. See CLAIMABLE_BONUS_CATEGORY.
-  const claimable = offer.bonus_category_slug === CLAIMABLE_BONUS_CATEGORY
+  // EVERY bonus type carries a Claim. It used to be the Special Offers type
+  // alone, which meant a Free Spins or Cashback bonus with a perfectly good
+  // link rendered no way to take it. Where the button GOES is decided below:
+  // the offer's own link when it has one, else the offer's page, where the
+  // terms and the operator are.
+  const claimable = true
 
   return (
     <article className="flex flex-col gap-1.5 rounded-2xl border border-line bg-ground-2 p-5 transition-colors hover:border-gold hover:bg-paper">
@@ -40,19 +31,16 @@ export default function SpecialOfferCard({ offer }: { offer: SpecialOffer }) {
       <Stars rating={offer.rating} className="text-sm" />
       <div className="mt-auto flex gap-2 pt-3">
         {/*
-          * Claim belongs to the Special Offers bonus type and to nothing else.
+          * Claim is on EVERY bonus type now. Where it goes depends on the offer:
           *
           * Three states, and the middle one is why this is not just
           * `offer.affiliate_url &&`:
           *
-          *   Special Offers + link   →  Details · Claim → the casino
-          *   Special Offers, NO link →  Claim alone, leading to the offer's own
+          *   has a link →  Details · Claim → the operator
+          *   no link    →  Claim alone, leading to the offer's own
           *                              page, where the terms and the operator
           *                              are. One button rather than two to the
           *                              same place.
-          *   any other bonus type    →  Details alone. A Free Spins or Cashback
-          *                              card is a link to a write-up, not a
-          *                              call to action.
           */}
         {!(claimable && !offer.affiliate_url) && (
           <Link href={`/special-offers/${offer.slug}`} className="btn-line flex min-h-11 flex-1 items-center justify-center px-3 text-center text-sm font-bold">Details</Link>
