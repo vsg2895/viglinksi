@@ -11,6 +11,54 @@ const SITE = process.env.NEXT_PUBLIC_SITE_SLUG
 const API = API_URL
 const KEY = process.env.API_SITE_KEY
 
+/**
+ * The headers the upstream call carries, INCLUDING who the visitor is.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * THE VISITOR'S ADDRESS TRAVELS AS `X-Visitor-IP`, AND THAT IS NOT ARBITRARY.
+ *
+ * `API_URL` is the API's PUBLIC hostname, which is itself behind Cloudflare, so
+ * this request leaves this server and enters Cloudflare a second time — and
+ * Cloudflare re-states `CF-Connecting-IP` and `CF-IPCountry` for whoever called
+ * it. That is this server. Forwarding either one verbatim therefore files every
+ * subscriber under the hosting provider's address and the datacentre's country,
+ * silently and indistinguishably from a correct answer.
+ *
+ * So both are resolved HERE, from the request the browser actually made, and
+ * sent under names no proxy in the path claims. Laravel gives them top priority
+ * and records which claim it used — see VisitorIpResolver and the newsletters
+ * geo migration. It is trusted because this call is authenticated with the site
+ * key, which only this server holds.
+ *
+ * This is the same mechanism `api/offer-visit/route.ts` uses, for the same
+ * reason; the two have to agree or the admin gets a country for a bonus click
+ * and none for the signup it led to.
+ * ────────────────────────────────────────────────────────────────────────────
+ */
+function upstreamHeaders(req: NextRequest, key: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'X-Site-Key': key,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
+
+  // Cloudflare sets these on the way IN, where they are correct and describe
+  // the visitor; only the outbound hop re-states them. Read them while they
+  // still mean what they say.
+  const direct = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip')
+  // Leftmost entry of the chain is the originating client.
+  const chain = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  const ip = direct?.trim() || chain
+
+  if (ip) headers['X-Visitor-IP'] = ip
+
+  const country = req.headers.get('cf-ipcountry')?.trim()
+
+  if (country) headers['X-Visitor-Country'] = country
+
+  return headers
+}
+
 export async function POST(req: NextRequest) {
   if (!KEY || !SITE || !API) {
     return NextResponse.json({ ok: false }, { status: 500 })
@@ -30,11 +78,7 @@ export async function POST(req: NextRequest) {
 
   const res = await fetch(`${API}/sites/${SITE}/newsletter`, {
     method: 'POST',
-    headers: {
-      'X-Site-Key': KEY,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    headers: upstreamHeaders(req, KEY),
     body: JSON.stringify({ email, ...(website ? { website } : {}) }),
   })
 
