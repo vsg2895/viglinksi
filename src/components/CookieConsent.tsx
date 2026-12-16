@@ -124,27 +124,38 @@ export default function CookieConsent() {
       aria-modal="false"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-desc"
-      className="fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6"
+      className="fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
     >
-      <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-paper p-5 shadow-2xl sm:flex sm:items-center sm:gap-6">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-4 shadow-2xl sm:flex sm:items-center sm:gap-5">
         <div className="min-w-0">
           <p id="cookie-consent-title" className="text-sm font-bold text-ink">We value your privacy</p>
-          {/* Says what this site really sets. It used to promise analytics "with your
-              consent" on a site that loads no analytics at all. A site that adds an
-              analytics tag must say so here, in its Cookie Policy (admin → Legal
-              identity → Analytics provider) and gate the tag on consent. */}
-          <p id="cookie-consent-desc" className="mt-1 text-sm leading-relaxed text-ink-soft">
-            One essential cookie remembers your choice here. Separately, when you open a bonus page we record the
-            network address your device connects from and look up which country it is in — we do this for every
-            visit, to understand where our visitors are and to detect fraud, and you can object or ask us to delete
-            it. No advertising cookies. Operators you visit through our links set their own.
-
- Read our{' '}
+          {/* SHORT BY DEFAULT — and nothing is withheld by it.
+              The whole disclosure is still in the HTML, one tap away in the
+              <details> below: what is recorded when a bonus page is opened,
+              what it is for, and the right to object or have it deleted. It
+              used to run as four or five lines of prose inside the banner,
+              which on a phone covered a third of the screen and was scrolled
+              past rather than read — a notice nobody finishes is not consent.
+              A site that adds an analytics tag must say so here, in its Cookie
+              Policy (admin → Legal identity → Analytics provider) and gate the
+              tag on consent. */}
+          <p id="cookie-consent-desc" className="mt-1 text-sm leading-snug text-ink-soft">
+            One essential cookie remembers your choice. No advertising cookies.{' '}
             <Link href="/cookie-policy" className="font-semibold text-brand underline hover:text-brand">
               Cookie Policy
             </Link>
-            .
           </p>
+          <details className="text-sm text-ink-soft">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold">
+              What we collect
+            </summary>
+            <p className="pb-1 leading-relaxed">
+              When you open a bonus page we record the network address your device connects from and look
+              up which country it is in — we do this for every visit, to understand where our visitors are
+              and to detect fraud, and you can object or ask us to delete it. Operators you visit through
+              our links set their own cookies.
+            </p>
+          </details>
         </div>
         <div className="mt-4 flex shrink-0 gap-2 sm:mt-0">
           <button

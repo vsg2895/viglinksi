@@ -14,8 +14,13 @@ import OfferVisitTracker from '@/components/OfferVisitTracker'
 
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? ''
 
-/** `sizes` for the page-wide banner: the 1200px container less its 16px gutters. */
-const BANNER_SIZES = '(min-width: 1232px) 1168px, calc(100vw - 2rem)'
+/*
+ * `sizes` for the offer banner. NOT the page width any more: the banner now
+ * sits inside the ~2fr content column, so from lg it is about 64% of the
+ * 1168px measure (760px) rather than all of it. Below lg the column is the
+ * full width and the last clause still applies.
+ */
+const BANNER_SIZES = '(min-width: 1232px) 760px, (min-width: 1024px) 64vw, calc(100vw - 2rem)'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -220,20 +225,11 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
           <Link href="/" className="-my-3 inline-block py-3 hover:text-gold">Home</Link>/<Link href="/special-offers" className="-my-3 inline-block py-3 hover:text-gold">Special Offers</Link>/<b className="font-semibold text-muted">{offer.title}</b>
         </nav>
 
-        {/* The banner, laid out as on winpalack: the artwork whole (object-contain)
-            in a 16:6 frame straight under the breadcrumb, and nothing at all for
-            an offer without artwork. `preload` + `fetchPriority`, not `priority`: in
-            Next 16 `priority` emits the preload at the browser's default Low
-            priority, and this image is the mobile LCP. */}
-        {banner && (
-          <div className="relative mt-[22px] aspect-[16/6] overflow-hidden rounded-2xl">
-            <Image src={banner} alt={offer.title} fill className="object-contain object-center" sizes={BANNER_SIZES} preload fetchPriority="high" />
-          </div>
-        )}
-
-        {/* Below lg the ticket comes first (order-first), so the Claim button
-            sits right under the banner on a phone instead of after the
-            description and steps; from lg it is the side column. */}
+        {/* Below lg the ticket comes FIRST (order-first), so the Claim
+            button sits right under the breadcrumb instead of after the
+            description and the steps; from lg it is the side column again.
+            The banner moved down into the content column for the same
+            reason — see the comment on it. */}
         <div className="mt-11 flex flex-col gap-10 lg:flex-row lg:items-start">
           <div className="min-w-0 lg:flex-[2_1_520px]">
             {kicker && <p className="eyebrow mb-3">{kicker}</p>}
@@ -248,6 +244,18 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
                 </>
               )}
             </p>
+
+            {/* The banner, laid out as on winpalack but INSIDE the content column and
+                below the heading: the Claim button lives in the sheet beside this
+                column, which stacks FIRST on a phone, so a 16:6 band of artwork above
+                it pushed the button off the screen. `preload` + `fetchPriority`, not
+                `priority`: in Next 16 `priority` emits the preload at the browser's
+                default Low priority, and this image is still the mobile LCP. */}
+            {banner && (
+              <div className="relative mt-[22px] aspect-[16/6] overflow-hidden rounded-2xl">
+                <Image src={banner} alt={offer.title} fill className="object-contain object-center" sizes={BANNER_SIZES} preload fetchPriority="high" />
+              </div>
+            )}
 
             {facts.length > 0 && (
               <dl className={`mb-10 mt-7 grid grid-cols-1 overflow-hidden rounded-[18px] border border-line ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3'][facts.length]}`}>
