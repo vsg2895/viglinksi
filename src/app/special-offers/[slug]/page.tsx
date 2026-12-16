@@ -275,10 +275,11 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
         )}
 
 
-        {/* Below lg the ticket comes first (order-first), so the wagering
-            requirement is read before the description and the steps; from lg
-            it is the side column. The Claim button no longer lives in it — it
-            sits under the artwork, above the title. */}
+        {/* The ticket is the side column from lg and follows the content
+            below it. It used to be `order-first`, to put the Claim button it
+            carried near the top of a phone screen; the button now sits under
+            the artwork, and the sheet coming first only pushed the title a
+            screen down. */}
         <div className="mt-11 flex flex-col gap-10 lg:flex-row lg:items-start">
           <div className="min-w-0 lg:flex-[2_1_520px]">
             {kicker && <p className="eyebrow mb-3">{kicker}</p>}
@@ -330,7 +331,7 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
             )}
           </div>
 
-          <aside aria-labelledby="bonus-terms" className="relative order-first mt-3.5 min-w-0 rounded-[20px] border border-line-soft bg-paper p-6 lg:sticky lg:top-24 lg:order-none lg:flex-[1_1_300px]">
+          <aside aria-labelledby="bonus-terms" className="relative mt-3.5 min-w-0 rounded-[20px] border border-line-soft bg-paper p-6 lg:sticky lg:top-24 lg:flex-[1_1_300px]">
             <span className="stamp absolute -top-3.5 right-5 bg-cream" aria-hidden>BEFORE YOU CLAIM</span>
             <h2 id="bonus-terms" className="font-display mt-1.5 text-[28px] text-ink">
               {offer.casino ? `Offer by ${offer.casino.name}` : 'Before you claim'}
