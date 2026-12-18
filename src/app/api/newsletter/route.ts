@@ -56,6 +56,19 @@ function upstreamHeaders(req: NextRequest, key: string): Record<string, string> 
 
   if (country) headers['X-Visitor-Country'] = country
 
+  /*
+   * WHAT the visitor's browser is — the other half of `X-Visitor-IP`.
+   *
+   * The API cannot read this itself. By the time the call arrives, the
+   * `User-Agent` header is NODE'S, because this server is the one making it —
+   * exactly the trap the address headers above exist for. So the browser's own
+   * is forwarded under a name no proxy in the path claims, and believed on the
+   * same terms: the call carries the site key, which only this server holds.
+   */
+  const ua = req.headers.get('user-agent')?.trim()
+
+  if (ua) headers['X-Visitor-UA'] = ua
+
   return headers
 }
 
@@ -65,10 +78,14 @@ export async function POST(req: NextRequest) {
   }
 
   let email: string
+  // What the browser is. Optional in every part: a client with
+  // JavaScript off simply sends nothing and subscribes normally.
+  let device: unknown
   let website: string
   try {
     const body = await req.json()
     email = String(body.email ?? '')
+    device = body.device
     // Honeypot. Forwarded verbatim so the SERVER decides — a proxy that
     // silently dropped it would disable the trap for every site at once.
     website = String(body.website ?? '')
@@ -79,7 +96,14 @@ export async function POST(req: NextRequest) {
   const res = await fetch(`${API}/sites/${SITE}/newsletter`, {
     method: 'POST',
     headers: upstreamHeaders(req, KEY),
-    body: JSON.stringify({ email, ...(website ? { website } : {}) }),
+    body: JSON.stringify({
+      email,
+      ...(website ? { website } : {}),
+      // Forwarded verbatim: App\Support\DeviceProfile is the one place
+      // that trims, bounds and drops, so a second opinion here would be
+      // a second definition to keep in step.
+      ...(device && typeof device === 'object' ? { device } : {}),
+    }),
   })
 
   // Forward the upstream status + body so the client can surface validation
