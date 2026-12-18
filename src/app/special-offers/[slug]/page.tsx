@@ -191,6 +191,9 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
   // Only an offer that is not expired, of the claimable type and with its own
   // link gets the Claim button — the same rule as before, in one place.
   const showClaim = !offer.terms?.expired && claimable && !!offer.affiliate_url
+
+  /** Both CTAs render, so the pair can be sized as one. See the row below. */
+  const pairedCtas = showClaim && !!offer.casino
   const facts: Array<[string, string]> = (
     [
       ['Bonus', offer.bonuses],
@@ -237,8 +240,23 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
             first, but never under the image, and on a desktop it was a screen down
             the right-hand column. The sheet keeps the terms; this is the button.
             Full width below sm, its own width above it. */}
+        {/* TWO BUTTONS, ONE WIDTH on a desktop (2026-12-18). They sat side
+            by side with `w-auto` each, so each was sized by its own label and
+            Claim rendered as a stub beside a much wider "Read the full
+            review" — what the owner reported.
+
+            A grid, not flex: flex has no way to say "equal main-axis sizes"
+            (`items-stretch` is the CROSS axis, and `flex-1` would blow the
+            pair out to the full card width). `auto-cols-fr` makes every
+            column the same and `sm:w-fit` stops the row spanning the card,
+            so together they resolve each column to the WIDEST button and no
+            further.
+
+            Only when both buttons actually render: an expired offer puts a
+            paragraph where Claim goes, and equal columns would stretch "Read
+            the full review" to the width of that sentence. */}
         {(offer.terms?.expired || showClaim || offer.casino) && (
-          <div className="mt-7 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
+          <div className={`mt-7 gap-2.5 ${pairedCtas ? 'grid sm:w-fit sm:grid-flow-col sm:auto-cols-fr sm:items-center' : 'flex flex-col items-stretch sm:flex-row sm:items-center'}`}>
             {/* An EXPIRED offer keeps its page — the URL stays valid and the
                 terms stay readable — but it must never be presented as
                 claimable: the CTA is replaced with a plain statement, so a
