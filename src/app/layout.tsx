@@ -271,7 +271,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
         <div className="flex-1">{children}</div>
 
-        <footer className="mt-[72px] border-t border-line bg-night">
+        <footer className="mt-12 border-t border-line bg-night">
           <div className="mx-auto max-w-[1200px] px-4 pb-7 pt-14">
             <div className="flex flex-wrap justify-between gap-10">
               <div className="max-w-[360px] flex-[1_1_260px]">
