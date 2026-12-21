@@ -208,6 +208,23 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
    * while that is short enough to stay on one line inside a button. Anything
    * longer falls back to this site's own standing claim label.
    */
+  /**
+   * The strings an admin may have rewritten for this site, or for THIS casino
+   * on this site.
+   *
+   * `page_copy` carries only the keys somebody actually overrode, already
+   * resolved: the casino's wording over the site's, every token substituted,
+   * and the third step already picked by whether this offer has a bonus code.
+   * Every `??` below therefore falls back to the sentence this page has always
+   * shipped — which is why an unreachable API, an API deployed before this
+   * field existed, and "nobody has changed anything" all render identically.
+   *
+   * It is declared HERE, above the first `??` that reads it, because several
+   * of them — the claim label, the line under the button — are computed long
+   * before the claim block further down.
+   */
+  const copy = offer.page_copy
+
   const bonusHeadline = (offer.bonuses ?? '')
     .split(/[.·|]/)[0]
     // Everything from here on is a CONDITION, not the prize — "for
@@ -229,9 +246,8 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
    * figure to print, and the invented timing never does.
    */
   const microcopy = [
-    offer.terms?.min_deposit?.trim() ? `Min deposit ${offer.terms.min_deposit.trim()}` : null,
-    'T&Cs apply',
-    '18+',
+    offer.terms?.min_deposit?.trim() ? (copy?.microcopy_deposit ?? `Min deposit ${offer.terms.min_deposit.trim()}`) : null,
+    copy?.microcopy_tail ?? 'T&Cs apply · 18+',
   ].filter((p): p is string => p !== null).join(' · ')
 
   const bonusCode = offer.terms?.bonus_code?.trim() ?? ''
@@ -258,23 +274,12 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
         },
   ]
 
-  /**
-   * The wording an admin may have rewritten for this site.
-   *
-   * `claim_guide` comes from /special-offers/{slug} ALREADY RESOLVED: this
-   * site's overrides where the admin set any, the shipped default everywhere
-   * else, {casino} and {code} substituted, and the third step already chosen
-   * by whether this offer carries a bonus code. The page renders it as given
-   * and decides nothing.
-   *
-   * `defaultSteps` above is the FALLBACK, not dead code. An API that cannot be
-   * reached, or one deployed before this field existed, leaves `claim_guide`
-   * undefined — and then the section keeps the sentences it has always shown
-   * instead of vanishing or rendering empty cards. Keep the two in step.
-   */
-  const claimGuide = offer.claim_guide
-  const claimHeading = claimGuide?.heading?.trim() || 'Claim it in 3 steps'
-  const steps = claimGuide?.steps?.length ? claimGuide.steps : defaultSteps
+  const claimHeading = copy?.claim_heading ?? 'Claim it in 3 steps'
+  const steps = [
+    { title: copy?.step_one_title ?? defaultSteps[0].title, body: copy?.step_one_body ?? defaultSteps[0].body },
+    { title: copy?.step_two_title ?? defaultSteps[1].title, body: copy?.step_two_body ?? defaultSteps[1].body },
+    { title: copy?.step_three_title ?? defaultSteps[2].title, body: copy?.step_three_body ?? defaultSteps[2].body },
+  ]
 
   /** Whether Key terms has anything to put in it — a heading over an empty
       card reads as terms withheld rather than terms never stated. */
@@ -337,7 +342,7 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
                 rel="nofollow sponsored noopener"
                 className="btn-gold mt-6 inline-flex min-h-[60px] w-full items-center justify-center px-10 text-[18px] font-bold sm:w-auto"
               >
-                {claimLabel} <span aria-hidden className="ml-2">→</span>
+                {copy?.claim_cta ?? claimLabel} <span aria-hidden className="ml-2">→</span>
               </a>
               <p className="mt-3 text-[13px] text-faint">{microcopy}</p>
             </>
@@ -395,14 +400,14 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
             Unchanged content, given the heading the mockup gives it. */}
         {hasTerms && offer.terms && (
           <section className="mt-12" aria-labelledby="key-terms">
-            <h2 id="key-terms" className="font-display mb-[18px] text-[32px] leading-[1.05] text-ink sm:text-[38px]">Key terms</h2>
+            <h2 id="key-terms" className="font-display mb-[18px] text-[32px] leading-[1.05] text-ink sm:text-[38px]">{copy?.terms_heading ?? 'Key terms'}</h2>
             <BonusTerms terms={offer.terms} />
           </section>
         )}
 
         {offer.description && (
           <section className="mt-12" aria-labelledby="about-offer">
-            <h2 id="about-offer" className="font-display mb-[18px] text-[32px] leading-[1.05] text-ink sm:text-[38px]">About this offer</h2>
+            <h2 id="about-offer" className="font-display mb-[18px] text-[32px] leading-[1.05] text-ink sm:text-[38px]">{copy?.about_heading ?? 'About this offer'}</h2>
             <div className="drop-cap prose max-w-[68ch] prose-p:text-[17px] prose-p:leading-[1.85] prose-p:text-muted prose-headings:text-ink prose-strong:text-ink prose-a:text-gold prose-li:text-muted" dangerouslySetInnerHTML={{ __html: offer.description }} />
           </section>
         )}
@@ -415,7 +420,7 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
               href={`/casinos/${offer.casino.slug}`}
               className="-my-3 inline-flex min-h-11 items-center py-3 text-[17px] font-bold text-gold underline underline-offset-4 hover:text-brand-soft"
             >
-              Read the full {offer.casino.name} review
+              {copy?.review_link ?? `Read the full ${offer.casino.name} review`}
             </Link>
           </p>
         )}
@@ -423,8 +428,8 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
         {moreOffers.length > 0 && offer.bonus_category_slug && (
           <section className="mt-12" aria-labelledby="more-offers">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2 id="more-offers" className="font-display text-[32px] leading-[1.05] text-ink sm:text-[40px]">More {offer.bonus_category_name ?? 'offers'}</h2>
-              <Link href={`/bonuses/${offer.bonus_category_slug}`} className="inline-flex min-h-11 items-center font-bold text-gold hover:text-brand-soft">View all →</Link>
+              <h2 id="more-offers" className="font-display text-[32px] leading-[1.05] text-ink sm:text-[40px]">{copy?.more_heading ?? `More ${offer.bonus_category_name ?? 'offers'}`}</h2>
+              <Link href={`/bonuses/${offer.bonus_category_slug}`} className="inline-flex min-h-11 items-center font-bold text-gold hover:text-brand-soft">{copy?.more_show_all ?? 'View all →'}</Link>
             </div>
             <OfferTrack offers={moreOffers} className="mt-2" />
           </section>
@@ -434,10 +439,18 @@ export default async function SpecialOfferDetailPage({ params }: Props) {
         {/* The 18+ line CLOSES the page, and names the commission — the
             mockup's own footnote, and the disclosure an affiliate page owes
             its reader whether or not a mockup asks for it. */}
+        {/* The closing 18+ line, which an admin may replace outright.
+            ONE key for the whole sentence, not a bold lead plus a body: the two
+            halves are markup that differs per site, and an override of one half
+            would render against a half it was never written for. */}
         <p className="mt-10 text-xs leading-relaxed text-faint">
-          <b>18+ only.</b> Gambling can be addictive — set limits and stop when it stops being fun. T&amp;Cs apply;
-          read the full conditions on the operator&apos;s own site before depositing. We earn a commission if you
-          sign up through our links.
+          {copy?.footer_note ?? (
+            <>
+              <b>18+ only.</b> Gambling can be addictive — set limits and stop when it stops being fun. T&amp;Cs apply;
+              read the full conditions on the operator&apos;s own site before depositing. We earn a commission if you
+              sign up through our links.
+            </>
+          )}
         </p>
       </main>
     </>
