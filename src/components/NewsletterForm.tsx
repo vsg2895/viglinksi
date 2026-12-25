@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { collectDeviceReport } from '@/lib/deviceReport'
 import { COPY } from '@/constants/copy'
+import CountrySelect from '@/components/CountrySelect'
 import { useSiteCopy } from '@/components/SiteCopy'
 import { useToast } from '@/components/ToastProvider'
 import { isValidEmail } from '@/lib/email'
@@ -12,6 +13,9 @@ export default function NewsletterForm() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [website, setWebsite] = useState('')
+  // The country the visitor chose, or '' for not stated. Preselected from
+  // their own address by CountrySelect, which owns that detection.
+  const [country, setCountry] = useState('')
   // A domain-typo correction from SendGrid, e.g. user@gmial.com -> gmail.com.
   // The ONLY validation detail ever shown to a visitor: it is about their own
   // address, and it turns a dead form into a corrected signup.
@@ -31,7 +35,7 @@ export default function NewsletterForm() {
       const res = await fetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, website, device: collectDeviceReport() }),
+        body: JSON.stringify({ email, website, country_code: country, device: collectDeviceReport() }),
       })
       if (!res.ok) {
         // Surface backend validation (e.g. 422 "You are already subscribed.").
@@ -116,6 +120,12 @@ export default function NewsletterForm() {
               the same shape two pixels taller. `min-h` rather than `h` so the
               16px font this site forces on form fields below 1024px — to stop
               iOS zooming the page on focus — cannot crush it back. */}
+          {/* The country picker: optional, preselected from the visitor's own
+              address, and sitting before the field so it can be ignored without
+              being in the way of the one thing the form needs. It inherits this
+              form's own text colour rather than carrying one of its own. */}
+          <CountrySelect value={country} onChange={setCountry} className="w-[4.75rem]" />
+
           <input
             type="email"
             required

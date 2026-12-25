@@ -82,6 +82,10 @@ export async function POST(req: NextRequest) {
   // JavaScript off simply sends nothing and subscribes normally.
   let device: unknown
   let website: string
+  // The country the visitor CHOSE on the form. Optional at every step: an
+  // untouched picker posts '' and the upstream Form Request treats that as
+  // "not stated" rather than refusing the signup.
+  let countryCode: string
   try {
     const body = await req.json()
     email = String(body.email ?? '')
@@ -89,6 +93,10 @@ export async function POST(req: NextRequest) {
     // Honeypot. Forwarded verbatim so the SERVER decides — a proxy that
     // silently dropped it would disable the trap for every site at once.
     website = String(body.website ?? '')
+    // Forwarded as typed. App\Support\Countries is the one place that decides
+    // whether 'de' and 'DE' are the same country and whether a code exists at
+    // all, so normalising here would be a second opinion to keep in step.
+    countryCode = String(body.country_code ?? '').trim()
   } catch {
     return NextResponse.json({ ok: false }, { status: 400 })
   }
@@ -99,6 +107,7 @@ export async function POST(req: NextRequest) {
     body: JSON.stringify({
       email,
       ...(website ? { website } : {}),
+      ...(countryCode ? { country_code: countryCode } : {}),
       // Forwarded verbatim: App\Support\DeviceProfile is the one place
       // that trims, bounds and drops, so a second opinion here would be
       // a second definition to keep in step.
