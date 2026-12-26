@@ -215,6 +215,34 @@ const NAV_MOBILE = {
 // Audit-seal mark, matching the header Logo, for the footer brand block.
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   /*
+   * ── Five reads, one wait ────────────────────────────────────────────────
+   *
+   * This layout needs the admin's wording, the social links, whether the site
+   * has a visible offer, the category menu and the bonus menu. NONE of them
+   * needs another's answer, and they used to be awaited one after the next —
+   * so every page of the site paid five API latencies in a row before React
+   * could render a single element. Started together they cost one.
+   *
+   * Nothing else moved. Every statement below still awaits its own read, in
+   * the same place, with the same fallback, so a read that fails still fails
+   * exactly where it did before and still means exactly what it meant; only
+   * the waiting overlaps.
+   *
+   * The `allSettled` is what makes that safe rather than clever. It attaches a
+   * handler to all five the moment they start, so a rejection arriving while
+   * the others are still in flight is never reported as an unhandled one. It
+   * swallows nothing: a promise can carry many handlers, and the statements
+   * below are still the code that decides what a failure means.
+   */
+  const siteCopyRead = getSiteCopy()
+  const socialLinksRead = getSocialLinks()
+  const specialOffersRead = hasSpecialOffers()
+  const categoriesRead = getCategories()
+  const bonusAreaRead = getBonusArea()
+
+  void Promise.allSettled([siteCopyRead, socialLinksRead, specialOffersRead, categoriesRead, bonusAreaRead])
+
+  /*
    * The admin's wording for the header, newsletter bar and footer.
    *
    * Only keys somebody overrode are present, so every read below is
@@ -222,10 +250,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
    * unreachable API, which returns the same `{}` — renders exactly as it
    * always did. See getSiteCopy(), which never throws.
    */
-  const siteCopy = await getSiteCopy()
+  const siteCopy = await siteCopyRead
   let socialLinks: SocialLink[] = []
   try {
-    socialLinks = (await getSocialLinks()).data
+    socialLinks = (await socialLinksRead).data
   } catch {
     socialLinks = []
   }
@@ -233,7 +261,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // "Special Offers" only earns its slot in the nav when this site actually has
   // a visible offer to show; with none, the link would lead to an empty page,
   // so both the header and the footer drop it.
-  const showSpecialOffers = await hasSpecialOffers()
+  const showSpecialOffers = await specialOffersRead
   /*
    * The menu, keyed by DESTINATION rather than by its words.
    *
@@ -250,12 +278,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // alike. Each carries the icon its chip shows, resolved here on the server so
   // the client menus never need the storage URL. A failed fetch yields no
   // items, and the entry then stays the plain link it always was.
-  const categoryMenuItems = await getCategories()
+  const categoryMenuItems = await categoriesRead
     .then((res) => res.data.map((c) => ({ slug: c.slug, name: c.name, icon: resolveImageUrl(c.logo_path) })))
     .catch(() => [])
   // Bonus types with at least one visible offer on this site (the API drops
   // empty ones). getBonusArea already falls back to [] on failure.
-  const bonusMenuItems = (await getBonusArea()).map((section) => ({
+  const bonusMenuItems = (await bonusAreaRead).map((section) => ({
     slug: section.slug,
     name: section.name,
     icon: resolveImageUrl(section.icon_path),
