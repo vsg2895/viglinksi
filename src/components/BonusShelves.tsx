@@ -89,7 +89,9 @@ export default function BonusShelves({ sections }: { sections: BonusSection[] })
             <h3 className="font-display text-[26px] text-ink sm:text-[30px]">
               <Link href={`/bonuses/${section.slug}`} className="hover:text-gold">{section.name}</Link>
               <small className="ml-2.5 font-sans text-[13px] text-faint">
-                {section.offers_count} {section.offers_count === 1 ? 'offer' : 'offers'}
+                {section.offers.length < section.offers_count
+                  ? `Showing ${section.offers.length} of ${section.offers_count}`
+                  : `${section.offers_count} ${section.offers_count === 1 ? 'offer' : 'offers'}`}
               </small>
             </h3>
             <Link

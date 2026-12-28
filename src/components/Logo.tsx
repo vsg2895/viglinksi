@@ -45,7 +45,7 @@ export default function Logo({ className = '', tagline = DEFAULT_TAGLINE }: { cl
         <span className="font-display text-[26px] leading-none text-ink">
           Vig<span className="italic text-gold">linksi</span>
         </span>
-        <span className="mt-1 text-[11px] font-bold uppercase tracking-[0.24em] text-faint">{tagline}</span>
+        <span aria-hidden className="mt-1 text-[11px] font-bold uppercase tracking-[0.24em] text-faint">{tagline}</span>
       </span>
     </Link>
   )
