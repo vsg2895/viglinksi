@@ -49,7 +49,7 @@ export function OfferCard({ offer }: { offer: SpecialOffer }) {
       <span className="mt-auto flex flex-wrap gap-x-4 pt-1.5 text-sm font-bold">
         <Link href={`/special-offers/${offer.slug}`} aria-label={`Details: ${offer.title}`} className="inline-flex min-h-11 items-center text-gold hover:text-brand-soft">Details →</Link>
         {claimable && (
-          <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" className="inline-flex min-h-11 items-center text-brand-soft hover:text-ink">
+          <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" data-offer-id={offer.id} className="inline-flex min-h-11 items-center text-brand-soft hover:text-ink">
             Claim ↗
           </a>
         )}

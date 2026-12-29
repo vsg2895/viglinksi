@@ -47,7 +47,7 @@ export default function SpecialOfferCard({ offer }: { offer: SpecialOffer }) {
         )}
         {claimable && (
           offer.affiliate_url ? (
-            <a href={offer.affiliate_url} target="_blank" rel="nofollow sponsored noopener" className="btn-gold flex min-h-11 flex-1 items-center justify-center px-3 text-center text-sm font-bold">Claim</a>
+            <a href={offer.affiliate_url} target="_blank" rel="nofollow sponsored noopener" data-offer-id={offer.id} className="btn-gold flex min-h-11 flex-1 items-center justify-center px-3 text-center text-sm font-bold">Claim</a>
           ) : (
             // No affiliate URL of its own: the offer's page is the only place that
             // can actually lead to the operator, so Claim goes there rather than
