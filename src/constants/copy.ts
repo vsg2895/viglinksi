@@ -189,7 +189,7 @@ export const COPY = {
     // address in the footer is what mailbox providers and the gambling
     // affiliate compliance checks both look for, and it must match the address
     // used in the email templates.
-    postalAddress: '10 Albert Square, Manchester M2 5DB, United Kingdom',
+    postalAddress: '14 Fernwood Avenue, Ashcombe, Devon, EX15 2NR, United Kingdom',
     disclaimer:
       'Gambling carries real financial risk and is for adults aged 18 and over only. Treat it as entertainment, never as income, and stop when it stops being fun.',
   },
