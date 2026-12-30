@@ -24,7 +24,12 @@ function initials(name: string): string {
  * Special Offers type, and only when the offer has an affiliate link (the
  * link-less case falls back to Details, which reaches the same offer page).
  */
-export function OfferCard({ offer }: { offer: SpecialOffer }) {
+/**
+ * `cta` renames the call to action for ONE caller — the offer page's "More
+ * offers" list, which passes the admin's `more_card_cta`. Everywhere else the
+ * word is the site's own, because that key belongs to that section.
+ */
+export function OfferCard({ offer, cta }: { offer: SpecialOffer; cta?: string }) {
   // EVERY bonus type carries a Claim. It used to be the Special Offers type
   // alone, which meant a Free Spins or Cashback bonus with a perfectly good
   // link rendered no way to take it. Where the button GOES is decided below:
@@ -50,7 +55,7 @@ export function OfferCard({ offer }: { offer: SpecialOffer }) {
         <Link href={`/special-offers/${offer.slug}`} aria-label={`Details: ${offer.title}`} className="inline-flex min-h-11 items-center text-gold hover:text-brand-soft">Details →</Link>
         {claimable && (
           <a href={offer.affiliate_url!} target="_blank" rel="nofollow sponsored noopener" data-offer-id={offer.id} className="inline-flex min-h-11 items-center text-brand-soft hover:text-ink">
-            Claim ↗
+            {cta ?? 'Claim ↗'}
           </a>
         )}
       </span>
@@ -63,13 +68,13 @@ export function OfferCard({ offer }: { offer: SpecialOffer }) {
  * row that scrolls sideways (snapping card by card) once there are more
  * cards than fit, every card in the HTML.
  */
-export function OfferTrack({ offers, className = '' }: { offers: SpecialOffer[]; className?: string }) {
+export function OfferTrack({ offers, className = '', cta }: { offers: SpecialOffer[]; className?: string; cta?: string }) {
   return (
     <ul
       role="list"
       className={`grid snap-x snap-mandatory auto-cols-[minmax(260px,calc((100%_-_28px)/3))] grid-flow-col gap-3.5 overflow-x-auto px-0.5 pb-1.5 pt-4 ${className}`.trim()}
     >
-      {offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
+      {offers.map((offer) => <OfferCard key={offer.id} offer={offer} cta={cta} />)}
     </ul>
   )
 }
