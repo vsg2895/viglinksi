@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getCategories, getCategory } from '@/lib/api'
+import { getCasinoFacets, getCategories, getCategory } from '@/lib/api'
 import {
   buildBreadcrumbSchema,
   buildItemListSchema,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/seo'
 import { COPY } from '@/constants/copy'
 import CasinoCard, { CASINO_GRID } from '@/components/CasinoCard'
+import CasinoFilters, { LISTING_FACETS } from '@/components/CasinoFilters'
 import CategoryNav from '@/components/CategoryNav'
 import Pagination from '@/components/Pagination'
 import { SITE_URL } from '@/lib/config'
@@ -19,7 +20,12 @@ import { canonicalPath } from '@/lib/seo/canonical'
 
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? ''
 
-type Props = { searchParams: Promise<{ category?: string; page?: string }> }
+// `currency` and `provider` ride alongside the existing two. An index
+// signature rather than named keys, so LISTING_FACETS stays the one place a
+// facet is named and adding `licence` later needs no change here.
+type Props = {
+  searchParams: Promise<{ category?: string; page?: string } & Record<string, string | undefined>>
+}
 
 async function resolve(searchParams: Props['searchParams']) {
   const sp = await searchParams
@@ -32,7 +38,27 @@ async function resolve(searchParams: Props['searchParams']) {
   const requested =
     sp.category && categories.some((c) => c.slug === sp.category) ? sp.category : undefined
   const selected = requested ?? categories[0]?.slug
-  return { categories, requested, selected, page }
+
+  /*
+   * The profile filters in force — currency and game provider.
+   *
+   * Read straight off the query string and handed to the API, which bounds and
+   * validates them; an unknown value simply matches nothing, and the page then
+   * shows its empty state with the controls still on it, which is the way back.
+   * They are NOT part of the canonical — a filtered view is a slice of this
+   * listing, not a page of its own.
+   */
+  const facetFilters: Record<string, string | undefined> = {}
+  for (const key of LISTING_FACETS) {
+    const value = sp[key]?.trim()
+    if (value) facetFilters[key] = value
+  }
+
+  // Scoped to the category being shown, so a currency with no casinos in it is
+  // never offered here — see getCasinoFacets.
+  const facets = await getCasinoFacets(selected)
+
+  return { categories, requested, selected, page, facetFilters, facets }
 }
 
 /**
@@ -78,7 +104,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function CasinosPage({ searchParams }: Props) {
-  const { categories, requested, selected, page } = await resolve(searchParams)
+  const { categories, requested, selected, page, facetFilters, facets } = await resolve(searchParams)
 
   if (!selected) {
     return (
@@ -91,7 +117,7 @@ export default async function CasinosPage({ searchParams }: Props) {
     )
   }
 
-  const { category, casinos, meta } = (await getCategory(selected, page)).data
+  const { category, casinos, meta } = (await getCategory(selected, page, facetFilters)).data
 
   /*
    * A PAGE NUMBER PAST THE END IS NOT A PAGE.
@@ -109,7 +135,16 @@ export default async function CasinosPage({ searchParams }: Props) {
    */
   if (page > 1 && page > meta.last_page) notFound()
   // Paginate on the canonical route so no internal link goes through the 301.
-  const basePath = `/categories/${selected}`
+  // Page 2 of a FILTERED list must be page 2 of that list. Without the
+  // filters the paginator silently returned the reader to the whole category
+  // on the second page.
+  const basePath = (() => {
+    const query = Object.entries(facetFilters)
+      .filter(([, value]) => Boolean(value))
+      .map(([key, value]) => `${key}=${encodeURIComponent(value as string)}`)
+      .join('&')
+    return query === '' ? `/categories/${selected}` : `/categories/${selected}?${query}`
+  })()
   const cats = categories as Category[]
 
   const listSchema = buildItemListSchema(
@@ -151,7 +186,14 @@ export default async function CasinosPage({ searchParams }: Props) {
           </header>
 
           {/* Category menu — top of the casinos list */}
-          <div className="mb-5 sm:mb-8"><CategoryNav categories={cats} selected={selected} /></div>
+          <div className="mb-4"><CategoryNav categories={cats} selected={selected} /></div>
+
+          {/* Currency and game provider, from the operator profiles. UNDER the
+              category chips because they are the inner filter: the category
+              decides which catalogue is being read, these narrow it. Renders
+              nothing until some casino here carries the data — see the API's
+              facet rule — so it costs an untouched site nothing. */}
+          <CasinoFilters className="mb-5 sm:mb-8" facets={facets} selected={facetFilters} basePath="/casinos" />
 
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="font-display text-[26px] text-ink sm:text-[34px]">{category.name}</h2>

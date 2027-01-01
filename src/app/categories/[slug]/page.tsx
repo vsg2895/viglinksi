@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getCategory } from '@/lib/api'
+import { getCasinoFacets, getCategories, getCategory } from '@/lib/api'
 import { buildItemListSchema, buildBreadcrumbSchema, buildWebPageSchema, breadcrumbIdFor, jsonLdScript, SHARE_IMAGES } from '@/lib/seo'
 import { COPY } from '@/constants/copy'
 import CasinoCard, { CASINO_GRID } from '@/components/CasinoCard'
 import Pagination from '@/components/Pagination'
+import CasinoFilters, { LISTING_FACETS } from '@/components/CasinoFilters'
+import CategoryNav from '@/components/CategoryNav'
 import { SITE_URL } from '@/lib/config'
 import { canonicalPath } from '@/lib/seo/canonical'
 import { casinosHeading } from '@/lib/categories'
@@ -14,7 +16,9 @@ const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? ''
 
 type Props = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ page?: string }>
+  // `currency` and `provider` ride alongside `page`. An index signature, so
+  // LISTING_FACETS stays the one place a facet key is named.
+  searchParams: Promise<{ page?: string } & Record<string, string | undefined>>
 }
 
 /**
@@ -50,11 +54,30 @@ function canonicalPathFor(slug: string, page: number): string {
  * existing per-fetch cache and its tags exactly as they were.
  */
 
+/**
+ * The profile filters this request asked for — currency, game provider.
+ *
+ * Read off the query string and handed to the API, which bounds them; an
+ * unknown value matches nothing and the page shows its empty state with the
+ * controls still on it, which is the way back. Shared by generateMetadata and
+ * the page so the two can never describe different lists.
+ */
+function selectedFacets(sp: Record<string, string | undefined>): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {}
+  for (const key of LISTING_FACETS) {
+    const value = sp[key]?.trim()
+    if (value) out[key] = value
+  }
+  return out
+}
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params
-  const page = Math.max(1, Number((await searchParams).page) || 1)
+  const sp = await searchParams
+  const page = Math.max(1, Number(sp.page) || 1)
+  const facetFilters = selectedFacets(sp)
   try {
-    const { data } = await getCategory(slug, page)
+    const { data } = await getCategory(slug, page, facetFilters)
     // Distinct title per page so paginated views are never reported as duplicates.
     const heading = casinosHeading(data.category.name)
     const title = page > 1 ? `${heading} — Page ${page}` : heading
@@ -89,11 +112,26 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CategoryDetailPage({ params, searchParams }: Props) {
   const { slug } = await params
-  const page = Math.max(1, Number((await searchParams).page) || 1)
+  const sp = await searchParams
+  const page = Math.max(1, Number(sp.page) || 1)
+  const facetFilters = selectedFacets(sp)
+
+  /*
+   * THE CATEGORY LIST, so this page can move to another category.
+   *
+   * It was missing, and that was the whole complaint: choosing a category on
+   * the home page or /casinos landed here, where no control was left to change
+   * it — so changing your mind meant going BACK to the page you came from. The
+   * chips are the same component and the same links /casinos renders, with this
+   * category marked current, so a reader can move sideways from either listing.
+   */
+  const categories = (await getCategories()).data
+  // Values counted over THIS category's casinos — see getCasinoFacets.
+  const facets = await getCasinoFacets(slug)
 
   let payload
   try {
-    payload = (await getCategory(slug, page)).data
+    payload = (await getCategory(slug, page, facetFilters)).data
   } catch {
     notFound()
   }
@@ -158,6 +196,17 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
             <Link href="/" className="inline-block -mx-1 px-1 py-3 -my-3 hover:text-gold">Home</Link> / <Link href="/categories" className="inline-block -mx-1 px-1 py-3 -my-3 hover:text-gold">Categories</Link> / <span className="text-ink-soft">{category.name}</span>
           </nav>
           <h1 className="font-display text-[38px] leading-none text-ink sm:text-[56px]">{heading}</h1>
+
+          {/* The category chips, with THIS category current — the control this page
+              was missing. Same component and same links as /casinos, so a reader can
+              change category without going back to the page they came from. */}
+          {categories.length > 0 && (
+            <div className="mb-4 mt-5"><CategoryNav categories={categories} selected={slug} /></div>
+          )}
+
+          {/* Currency and game provider, narrowing this category. Renders nothing
+              until the operator profiles carry the data. */}
+          <CasinoFilters className="mb-5 sm:mb-8" facets={facets} selected={facetFilters} basePath={`/categories/${slug}`} />
           {casinos.length === 0 ? (
             <p className="mt-6 text-muted">{COPY.casinos.noResults}</p>
           ) : (
@@ -165,7 +214,16 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
               {casinos.map((casino, i) => <CasinoCard key={casino.id} casino={casino} rank={offset + i + 1} />)}
             </ol>
           )}
-          <Pagination basePath={`/categories/${slug}`} current={meta?.current_page ?? 1} last={meta?.last_page ?? 1} />
+          <Pagination
+            basePath={(() => {
+              const query = Object.entries(facetFilters)
+                .filter(([, value]) => Boolean(value))
+                .map(([key, value]) => `${key}=${encodeURIComponent(value as string)}`)
+                .join('&')
+              // Page 2 of a FILTERED category must stay filtered, or the second page
+              // silently returns the reader to the whole category.
+              return query === '' ? `/categories/${slug}` : `/categories/${slug}?${query}`
+            })()} current={meta?.current_page ?? 1} last={meta?.last_page ?? 1} />
         </div>
       </main>
     </>
